@@ -18,6 +18,7 @@ from __future__ import annotations
 import logging
 import os
 from pathlib import Path
+import sys
 
 LOG = logging.getLogger(__name__)
 
@@ -27,6 +28,10 @@ COPIED = ("npm", "node", "python")
 
 def applies() -> bool:
     """True for a sealed payload on Windows, the only layout with the restriction above."""
+    if not sys.platform.startswith("win"):
+        # Read-only startup callers reach here on hosts PM has no target for
+        # (e.g. FreeBSD); that is simply not the sealed-Windows layout.
+        return False
     from pm.install import sealed
     from pm.lookup import shared
     from pm.store import current_target

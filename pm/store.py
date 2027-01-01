@@ -173,7 +173,14 @@ def _is_musl_libc() -> bool:
     return any(Path("/lib").glob("ld-musl-*.so.1"))
 
 
-def current_target() -> str:
+def current_target(platform_name: str | None = None) -> str:
+    """PM artifact target for this host; *platform_name* is ``sys.platform`` as data.
+
+    Only Linux (and Android/bionic) hosts get a ``linux-*`` target. PM ships
+    no artifacts for other POSIX systems such as FreeBSD, so reporting
+    ``linux-{arch}`` there downloads Linux ELF binaries that cannot exec and
+    leaves a broken ``facts.json`` behind; fail before anything is staged.
+    """
     machine = _native_machine()
     if machine in ("arm64", "aarch64"):
         arch = "arm64"
@@ -181,10 +188,15 @@ def current_target() -> str:
         arch = "x64"
     else:
         raise RuntimeError(f"unsupported architecture: {platform.machine()}")
-    if sys.platform.startswith("win"):
+    platform_name = sys.platform if platform_name is None else platform_name
+    if platform_name.startswith("win"):
         return f"win32-{arch}"
-    if sys.platform == "darwin":
+    if platform_name == "darwin":
         return f"darwin-{arch}"
+    if platform_name == "android":
+        return f"linux-{arch}-bionic"
+    if not platform_name.startswith("linux"):
+        raise RuntimeError(f"unsupported platform: {platform_name}")
     if _is_bionic_libc():
         return f"linux-{arch}-bionic"
     if _is_musl_libc():
