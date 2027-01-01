@@ -225,7 +225,10 @@ def _score_positions(orig: str, lower: str, token: str, positions: list[int]) ->
             score += 5
         elif prev >= 0:
             score -= min(idx - prev - 1, 3)
-        if _is_boundary(orig, idx):
+        # Positions index into ``lower``; when lowercasing changed the length
+        # (e.g. 'İ' -> 'i̇', two code points) they no longer line up with
+        # ``orig``, so score boundaries on ``lower`` instead of overrunning it.
+        if _is_boundary(orig if len(orig) == len(lower) else lower, idx):
             score += 3
         if idx == 0:
             score += 5

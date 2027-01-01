@@ -46,6 +46,15 @@ def test_esc_clears_query_and_signals_changed():
     assert _handle_active_search_key(_FakeCurses, 27, search2) == (True, False, False)
 
 
+def test_filter_handles_labels_whose_lowercase_expands():
+    """'İ'.lower() is two code points, so match positions in the lowered
+    label can run past the end of the original; filtering must return the
+    match instead of raising IndexError. Plain ASCII controls included."""
+    for label in ("İa", "Ia", "İstanbul", "Istanbul"):
+        assert _filter_indices([label, "zzz"], label[-1]) == [0]
+
+
+
 
 
 
